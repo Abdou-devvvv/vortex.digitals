@@ -5,12 +5,27 @@ markets. Hunts for **real mathematical edges** — arbitrage, market-making
 spreads, mean reversion — while keeping losses small through strict risk
 controls.
 
-> **Reality check.** No bot can guarantee profit in every trade. Anyone
+> **Reality check.** No bot can guarantee profit on every trade. Anyone
 > selling that is lying. What this bot *does* do is (a) only take trades where
 > the math shows positive expected value after fees/slippage, (b) size those
 > trades by a fractional Kelly criterion, and (c) shut itself off if daily
 > losses or drawdown breach the limits you set in `config.yaml`. Over time, an
 > edge + discipline is what actually compounds.
+
+## Default mode: arbitrage only (the "obvious safe take")
+
+Out of the box, only the **arbitrage** strategy is enabled. That's the one
+where the math actually guarantees "profit or nothing" — you buy YES + NO
+for less than $1, and whichever side settles pays $1 back. The only failure
+mode is a leg not filling, which the take-only implementation minimizes.
+
+Market making and mean reversion have real downside (adverse selection,
+trend continuation) and can lose money on any given day. They're wired up
+and tested, but ship **disabled** in `config.example.yaml`. Turn them on
+only after a full dry_run session convinces you they'd add value on the
+markets *you* care about — and even then, expect losing days.
+
+The obvious take is the sensible one. Fewer trades, tiny downside.
 
 ---
 

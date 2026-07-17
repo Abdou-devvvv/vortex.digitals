@@ -42,14 +42,16 @@ strategies:
   # if we can actually fill both sides at posted prices net of fees.
   arbitrage:
     enabled: true
-    min_profit_bps: 40           # require >= 0.40% profit after fees + slippage
+    min_profit_bps: 60           # require >= 0.60% profit after fees + slippage
     max_size_usdc: 25.0
     take_only: true              # only take posted liquidity — no resting orders
 
   # ---- Market maker: quotes a tight spread around fair value, earns the spread,
   # and rotates inventory. Inventory-aware skew keeps us from getting run over.
+  # NOTE: this strategy has real downside (adverse selection). Off by default.
+  # Only enable once you've watched dry_run for a full session.
   market_maker:
-    enabled: true
+    enabled: false
     target_spread_bps: 200       # aim to quote a 2.00% spread (buy at fair-1%, sell at fair+1%)
     min_spread_bps: 80           # never quote tighter than 0.80%
     max_inventory_usdc: 15.0     # per-market inventory cap
@@ -58,7 +60,7 @@ strategies:
     fair_value_source: midpoint  # midpoint | vwap | ewma
 
   # ---- Mean reversion on midprice EWMA. Assumes overreactions to news revert
-  # within hours. Small size, tight stop.
+  # within hours. Small size, tight stop. Real downside — off by default.
   mean_reversion:
     enabled: false               # off by default — needs tuning per market
     lookback_min: 60
