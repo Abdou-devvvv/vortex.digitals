@@ -1,0 +1,68 @@
+# Vortex Polymarket bot config.
+# Copy to config.yaml and edit. NEVER commit config.yaml (it's gitignored).
+
+# ---------------------------------------------------------------------------
+# Global
+# ---------------------------------------------------------------------------
+mode: dry_run          # dry_run | live       ← keep dry_run until you've watched it for a while
+poll_interval_sec: 5   # how often the main loop re-scans markets
+log_level: INFO
+
+# ---------------------------------------------------------------------------
+# Bankroll & risk
+# ---------------------------------------------------------------------------
+risk:
+  bankroll_usdc: 500.0          # total capital the bot may deploy
+  max_position_usdc: 25.0       # hard cap per single market
+  max_gross_exposure_pct: 60    # % of bankroll that can be in open positions at once
+  max_daily_loss_pct: 3         # kill switch: stop trading for the day if we're down this much
+  max_drawdown_pct: 15          # kill switch: pause the bot if peak-to-trough drawdown exceeds this
+  kelly_fraction: 0.25          # fractional Kelly — 1.0 is theoretical max, 0.25 is much safer
+  min_edge_bps: 50              # skip trades with less than 0.50% expected edge (50 bps)
+  fee_bps: 0                    # Polymarket taker fee in bps (currently 0, but keep configurable)
+  slippage_bps: 30              # assumed slippage per fill
+
+# ---------------------------------------------------------------------------
+# Market filters — which markets the bot is allowed to trade
+# ---------------------------------------------------------------------------
+market_filter:
+  min_liquidity_usdc: 5000      # skip illiquid markets
+  min_volume_24h_usdc: 1000
+  min_hours_to_close: 6         # avoid final-hour chaos
+  max_hours_to_close: 720       # ignore markets more than ~30 days out (slow money)
+  exclude_categories: []        # e.g. ["Crypto"] to skip a category
+  include_only: []              # list of specific condition_ids to whitelist (empty = all)
+
+# ---------------------------------------------------------------------------
+# Strategies. Enable/disable and tune each independently.
+# ---------------------------------------------------------------------------
+strategies:
+
+  # ---- Arbitrage: buys YES + NO for < $1 total. Mathematically risk-free
+  # if we can actually fill both sides at posted prices net of fees.
+  arbitrage:
+    enabled: true
+    min_profit_bps: 40           # require >= 0.40% profit after fees + slippage
+    max_size_usdc: 25.0
+    take_only: true              # only take posted liquidity — no resting orders
+
+  # ---- Market maker: quotes a tight spread around fair value, earns the spread,
+  # and rotates inventory. Inventory-aware skew keeps us from getting run over.
+  market_maker:
+    enabled: true
+    target_spread_bps: 200       # aim to quote a 2.00% spread (buy at fair-1%, sell at fair+1%)
+    min_spread_bps: 80           # never quote tighter than 0.80%
+    max_inventory_usdc: 15.0     # per-market inventory cap
+    inventory_skew_bps: 300      # shift quotes 3.00% when we hit max inventory
+    requote_threshold_bps: 20    # requote if fair value moves more than 0.20%
+    fair_value_source: midpoint  # midpoint | vwap | ewma
+
+  # ---- Mean reversion on midprice EWMA. Assumes overreactions to news revert
+  # within hours. Small size, tight stop.
+  mean_reversion:
+    enabled: false               # off by default — needs tuning per market
+    lookback_min: 60
+    z_entry: 2.0                 # enter when price is 2 std dev from mean
+    z_exit: 0.5
+    max_size_usdc: 10.0
+    stop_loss_bps: 500           # exit if we're 5.00% offside
